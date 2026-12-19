@@ -1,0 +1,69 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html</file>
+  <line>199</line>
+  <module>game</module>
+  <entry_point TYPE="file" FQNAME="file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html" />
+  <problem_class id="JSUnusedGlobalSymbols" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused global symbol</problem_class>
+  <description>Unused property startSolo</description>
+  <highlighted_element>startSolo</highlighted_element>
+  <language>ECMAScript 6</language>
+  <offset>17</offset>
+  <length>9</length>
+</problem><problem>
+  <file>file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html</file>
+  <line>199</line>
+  <module>game</module>
+  <entry_point TYPE="file" FQNAME="file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html" />
+  <problem_class id="JSUnusedGlobalSymbols" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused global symbol</problem_class>
+  <description>Unused property startVersus</description>
+  <highlighted_element>startVersus</highlighted_element>
+  <language>ECMAScript 6</language>
+  <offset>28</offset>
+  <length>11</length>
+</problem><problem>
+  <file>file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html</file>
+  <line>199</line>
+  <module>game</module>
+  <entry_point TYPE="file" FQNAME="file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html" />
+  <problem_class id="JSUnusedGlobalSymbols" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused global symbol</problem_class>
+  <description>Unused property tapOrb</description>
+  <highlighted_element>tapOrb</highlighted_element>
+  <language>ECMAScript 6</language>
+  <offset>41</offset>
+  <length>6</length>
+</problem><problem>
+  <file>file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html</file>
+  <line>199</line>
+  <module>game</module>
+  <entry_point TYPE="file" FQNAME="file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html" />
+  <problem_class id="JSUnusedGlobalSymbols" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused global symbol</problem_class>
+  <description>Unused property orbs</description>
+  <highlighted_element>orbs</highlighted_element>
+  <language>JavaScript</language>
+  <offset>49</offset>
+  <length>4</length>
+</problem><problem>
+  <file>file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html</file>
+  <line>199</line>
+  <module>game</module>
+  <entry_point TYPE="file" FQNAME="file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html" />
+  <problem_class id="JSUnusedGlobalSymbols" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused global symbol</problem_class>
+  <description>Unused property sequence</description>
+  <highlighted_element>sequence</highlighted_element>
+  <language>JavaScript</language>
+  <offset>67</offset>
+  <length>8</length>
+</problem><problem>
+  <file>file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html</file>
+  <line>199</line>
+  <module>game</module>
+  <entry_point TYPE="file" FQNAME="file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html" />
+  <problem_class id="JSUnusedGlobalSymbols" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Unused global symbol</problem_class>
+  <description>Unused property seqPos</description>
+  <highlighted_element>seqPos</highlighted_element>
+  <language>JavaScript</language>
+  <offset>93</offset>
+  <length>6</length>
+</problem>
+</problems>

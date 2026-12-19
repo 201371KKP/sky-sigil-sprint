@@ -1,0 +1,14 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/README.md</file>
+  <line>3</line>
+  <module>game</module>
+  <entry_point TYPE="file" FQNAME="file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/README.md" />
+  <problem_class id="GrazieInspection" severity="GRAMMAR_ERROR" attribute_key="GRAMMAR_ERROR">Grammar</problem_class>
+  <description>This word is normally spelled with a hyphen.</description>
+  <highlighted_element>mini game</highlighted_element>
+  <language>Markdown</language>
+  <offset>27</offset>
+  <length>9</length>
+</problem>
+</problems>

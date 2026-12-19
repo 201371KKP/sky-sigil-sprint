@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky Sigil Sprint — Booth Mini Game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: system-ui, sans-serif; background: #0b1026; color: #eef2ff;
+         display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 16px; }
+  h1 { font-size: 28px; letter-spacing: 1px; margin: 8px 0 2px; }
+  .sub { color: #9fb3ff; margin-bottom: 12px; text-align: center; }
+  #hud { display: flex; gap: 18px; font-size: 18px; margin-bottom: 10px; flex-wrap: wrap; justify-content: center; }
+  #hud b { color: #ffd75e; }
+  canvas { background: linear-gradient(#16205a, #0b1026 70%); border: 2px solid #3550c8;
+           border-radius: 14px; max-width: 96vw; touch-action: manipulation; cursor: pointer; }
+  .row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+  button { background: #ffd75e; color: #141a3a; border: 0; border-radius: 10px;
+           padding: 12px 22px; font-size: 17px; font-weight: 700; cursor: pointer; }
+  button.alt { background: #26357f; color: #eef2ff; }
+  #msg { min-height: 26px; margin-top: 10px; font-size: 18px; text-align: center; }
+  .keys { color: #9fb3ff; font-size: 14px; margin-top: 6px; text-align: center; }
+</style>
+</head>
+<body>
+<h1>SKY SIGIL SPRINT</h1>
+<div class="sub">Tap the glowing sigils in order. Wrong tap = time penalty. 45 seconds, booth rules!</div>
+<div id="hud">
+  <span>⏱ <b id="time">45.0</b>s</span>
+  <span>⭐ Score <b id="score">0</b></span>
+  <span>🔥 Combo <b id="combo">0</b></span>
+  <span>🎯 Next <b id="next">—</b></span>
+  <span>🏆 Best <b id="best">0</b></span>
+</div>
+<canvas id="game" width="720" height="480"></canvas>
+<div id="msg">Press START — first sigil is highlighted.</div>
+<div class="row">
+  <button id="start">▶ START (45s)</button>
+  <button id="versus" class="alt">👥 2P Versus (A vs L keys)</button>
+</div>
+<div class="keys">Solo: mouse / touch. Versus: Player 1 taps <b>A</b> when their sigil glows, Player 2 taps <b>L</b>. First to 15 points wins.</div>
+
+<script>
+"use strict";
+const cv = document.getElementById("game"), ctx = cv.getContext("2d");
+const SIGILS = [
+  { name: "SUN",  color: "#ffd75e", shape: "circle" },
+  { name: "MOON", color: "#9fb3ff", shape: "moon" },
+  { name: "STAR", color: "#ff8fd1", shape: "star" },
+  { name: "WAVE", color: "#4fe3c1", shape: "wave" },
+  { name: "BOLT", color: "#ffb04f", shape: "bolt" },
+  { name: "GEM",  color: "#b18cff", shape: "gem" },
+];
+let mode = "idle";           // idle | solo | versus | done
+let orbs = [], sequence = [], seqPos = 0;
+let score = 0, combo = 0, timeLeft = 45, lastTs = 0, flash = null;
+let best = 0; try { best = +(localStorage.getItem("sss-best") || 0); } catch (e) { best = 0; }
+let p1 = 0, p2 = 0, target = 0, roundLock = 0;
+let particles = [], audioCtx = null;
+function beep(freq, dur, type) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* audio optional */ }
+}
+function burst(x, y, color) {
+  for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 220;
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0.55, color }); }
+}
+const $ = id => document.getElementById(id);
+$("best").textContent = best;
+
+function layout() {
+  orbs = SIGILS.map((s, i) => ({
+    ...s, i,
+    x: 120 + (i % 3) * 240, y: 130 + Math.floor(i / 3) * 220, r: 62, pulse: Math.random() * 6,
+  }));
+}
+layout();
+
+function drawShape(o, glow) {
+  ctx.save(); ctx.translate(o.x, o.y);
+  if (glow) { ctx.shadowColor = o.color; ctx.shadowBlur = 42; }
+  ctx.fillStyle = o.color; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = glow ? 5 : 2;
+  ctx.beginPath();
+  const r = o.r * (glow ? 1 + 0.06 * Math.sin(performance.now() / 140) : 1);
+  if (o.shape === "circle") ctx.arc(0, 0, r * 0.72, 0, 7);
+  else if (o.shape === "gem") { ctx.moveTo(0, -r); ctx.lineTo(r * .75, 0); ctx.lineTo(0, r); ctx.lineTo(-r * .75, 0); ctx.closePath(); }
+  else if (o.shape === "bolt") { ctx.moveTo(12, -r); ctx.lineTo(-26, 8); ctx.lineTo(-2, 8); ctx.lineTo(-14, r); ctx.lineTo(28, -12); ctx.lineTo(2, -12); ctx.closePath(); }
+  else if (o.shape === "star") {
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r;
+      k ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    ctx.closePath();
+  } else if (o.shape === "moon") { ctx.arc(0, 0, r * .8, 0.6, 5.7); ctx.arc(r * .38, -r * .18, r * .62, 5.5, 0.9, true); ctx.closePath(); }
+  else { // wave
+    ctx.moveTo(-r, 10);
+    for (let x = -r; x <= r; x += 6) ctx.lineTo(x, Math.sin(x / 22) * 26);
+    ctx.lineTo(r, r * .7); ctx.lineTo(-r, r * .7); ctx.closePath();
+  }
+  ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = "#eef2ff"; ctx.font = "bold 17px system-ui"; ctx.textAlign = "center";
+  ctx.fillText(o.name, o.x, o.y + o.r + 26);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  // starfield
+  ctx.fillStyle = "rgba(255,255,255,.55)";
+  for (let i = 0; i < 70; i++) ctx.fillRect((i * 137) % 720, (i * 89) % 480, 2, 2);
+  const active = mode === "solo" ? sequence[seqPos] : mode === "versus" ? target : -1;
+  for (const o of orbs) drawShape(o, o.i === active);
+  particles = particles.filter(pt => pt.life > 0);
+  for (const pt of particles) { pt.life -= 1 / 60; pt.x += pt.vx / 60; pt.y += pt.vy / 60; pt.vy += 300 / 60;
+    ctx.globalAlpha = Math.max(0, pt.life * 1.6); ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.5, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (flash && performance.now() - flash.t < 260) {
+    ctx.strokeStyle = flash.ok ? "#4fe3c1" : "#ff5d5d"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(flash.x, flash.y, 78, 0, 7); ctx.stroke();
+  }
+  if (mode === "versus") {
+    ctx.fillStyle = "#ffd75e"; ctx.font = "bold 30px system-ui"; ctx.textAlign = "left";
+    ctx.fillText("P1 (A)  " + p1, 24, 44);
+    ctx.textAlign = "right"; ctx.fillText(p2 + "  (L) P2", 696, 44);
+  }
+}
+
+function hud() {
+  $("time").textContent = Math.max(0, timeLeft).toFixed(1);
+  $("score").textContent = score; $("combo").textContent = combo;
+  $("next").textContent = mode === "solo" ? SIGILS[sequence[seqPos]].name
+                        : mode === "versus" ? SIGILS[target].name : "—";
+}
+function msg(t) { $("msg").textContent = t; }
+
+function nextSequence() {
+  sequence = Array.from({ length: 60 }, () => Math.floor(Math.random() * 6));
+  seqPos = 0;
+}
+function startSolo() {
+  mode = "solo"; score = 0; combo = 0; timeLeft = 45; nextSequence();
+  msg("Go! Tap " + SIGILS[sequence[0]].name + " first."); hud();
+}
+function startVersus() {
+  mode = "versus"; p1 = 0; p2 = 0; score = 0; combo = 0; timeLeft = 45; target = Math.floor(Math.random() * 6); roundLock = 0;
+  msg("Versus! When a sigil glows, P1 hits A, P2 hits L. First to 15."); hud();
+}
+function endSolo() {
+  mode = "done";
+  const newBest = score > best && score > 0;
+  if (newBest) { best = score; try { localStorage.setItem("sss-best", best); } catch (e) {} $("best").textContent = best; }
+  msg("⏰ Time! Final score " + score + (newBest ? " — new booth best! 🏆" : ". Press START to run it back."));
+  hud();
+}
+function tapOrb(o) {
+  if (mode !== "solo") return;
+  if (o.i === sequence[seqPos]) {
+    combo++; const gain = 10 + Math.min(combo, 10) * 2; score += gain;
+    flash = { x: o.x, y: o.y, ok: true, t: performance.now() }; burst(o.x, o.y, o.color); beep(520 + Math.min(combo, 12) * 45, 0.12);
+    seqPos++; if (seqPos >= sequence.length) nextSequence();
+    msg("+" + gain + "  Combo x" + combo);
+  } else {
+    combo = 0; timeLeft = Math.max(0, timeLeft - 2);
+    flash = { x: o.x, y: o.y, ok: false, t: performance.now() }; beep(160, 0.22, "sawtooth");
+    msg("Wrong sigil! −2s. Next is " + SIGILS[sequence[seqPos]].name + ".");
+  }
+  hud();
+}
+cv.addEventListener("pointerdown", e => {
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
+  const o = orbs.find(o => Math.hypot(o.x - x, o.y - y) < o.r + 14);
+  if (o) tapOrb(o);
+});
+addEventListener("keydown", e => {
+  if (mode !== "versus" || e.repeat || performance.now() < roundLock) return;
+  const k = e.key.toLowerCase();
+  if (k !== "a" && k !== "l") return;
+  if (k === "a") p1++; else p2++;
+  flash = { x: orbs[target].x, y: orbs[target].y, ok: true, t: performance.now() }; burst(orbs[target].x, orbs[target].y, orbs[target].color); beep(k === "a" ? 660 : 440, 0.12);
+  if (p1 >= 15 || p2 >= 15) { mode = "done"; msg("🏆 " + (p1 >= 15 ? "Player 1" : "Player 2") + " wins " + p1 + "–" + p2 + "!"); }
+  else { target = Math.floor(Math.random() * 6); roundLock = performance.now() + 350;
+         msg((k === "a" ? "P1" : "P2") + " scores! " + p1 + "–" + p2); }
+  hud();
+});
+$("start").onclick = startSolo;
+$("versus").onclick = startVersus;
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0); lastTs = ts;
+  if (mode === "solo") { timeLeft -= dt; if (timeLeft <= 0) endSolo(); else hud(); }
+  draw(); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop); hud();
+// Self-test hooks (used by automated checks; harmless in production)
+window.__sss = { startSolo, startVersus, tapOrb, orbs: () => orbs, sequence: () => sequence, seqPos: () => seqPos,
+  state: () => ({ mode, score, combo, timeLeft, seqPos, p1, p2 }) };
+</script>
+</body>
+</html>

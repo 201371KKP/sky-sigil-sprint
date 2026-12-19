@@ -1,0 +1,14 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html</file>
+  <line>62</line>
+  <module>game</module>
+  <entry_point TYPE="file" FQNAME="file:///home/hatch/workspace/reward-hunt/cloud9-jetbrains-20261219/repo/index.html" />
+  <problem_class id="JSUnresolvedReference" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Unresolved reference</problem_class>
+  <description>Unresolved variable webkitAudioContext</description>
+  <highlighted_element>webkitAudioContext</highlighted_element>
+  <language>JavaScript</language>
+  <offset>62</offset>
+  <length>18</length>
+</problem>
+</problems>
